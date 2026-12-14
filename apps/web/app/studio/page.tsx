@@ -28,6 +28,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
           key={project?.id ?? "nouveau"}
           account={account && { workspaceId: account.workspace.id, brandKit: account.brandKit, logoUrl }}
           project={project}
+          planId={account?.workspace.plan ?? "gratuit"}
           signInHref={authEnabled && !account ? "/connexion?suite=/studio" : null}
         />
       </main>

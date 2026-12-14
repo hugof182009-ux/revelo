@@ -10,11 +10,15 @@ import type { Brand, RenderPair, VideoOptions } from "@/lib/render/types";
 const fmt = (s: number) => s.toLocaleString("fr-BE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Aperçu en boucle, curseur de lecture, création de la vidéo et de l'image fixe. */
-export function Preview({ pairs, brand, opts, isSample }: {
+export function Preview({ pairs, brand, opts, isSample, beforeRecord, quotaLabel }: {
   pairs: RenderPair[] | null;
   brand: Brand;
   opts: VideoOptions;
   isSample: boolean;
+  /** Réserve la vidéo auprès du compte ; renvoie un message si elle est refusée. */
+  beforeRecord?: (duration: number) => Promise<string | null>;
+  /** Vidéos restantes ce mois-ci, si l'offre est limitée. */
+  quotaLabel?: string | null;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<VideoRenderer | null>(null);
@@ -101,6 +105,15 @@ export function Preview({ pairs, brand, opts, isSample }: {
       return;
     }
     setBusy(true);
+    if (beforeRecord) {
+      setStatus("Vérification de votre offre…");
+      const refused = await beforeRecord(r.duration);
+      if (refused) {
+        setStatus(refused);
+        setBusy(false);
+        return;
+      }
+    }
     setResult(null);
     setProgress(0);
     setStatus("Création de la vidéo… gardez cet onglet ouvert.");
@@ -157,6 +170,8 @@ export function Preview({ pairs, brand, opts, isSample }: {
         </button>
         <button type="button" onClick={makeStill} disabled={busy || !ready} className="btn">Image avant/après</button>
       </div>
+
+      {quotaLabel && <p className="mx-auto mb-0 mt-2 max-w-[340px] text-center text-sm text-mute">{quotaLabel}</p>}
 
       {busy && (
         <div className="mx-auto mt-3 h-2 max-w-[340px] overflow-hidden rounded bg-panel-2" role="progressbar" aria-label="Création de la vidéo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>

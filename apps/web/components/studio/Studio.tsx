@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { brandKitToSettings, settingsToBrandKit } from "@/lib/brand-kit";
 import { DEFAULT_SETTINGS, loadLogo, loadSettings, saveLogo, saveSettings, type SavedSettings } from "@/lib/brand-store";
 import { takePendingPhotos } from "@/lib/pending-photos";
+import { applyPlan, getPlan, quotaErrorMessage } from "@/lib/plans";
+import type { PlanId } from "@/lib/supabase/database.types";
 import type { Brand, VideoOptions } from "@/lib/render/types";
 import { getBrowserSupabase } from "@/lib/supabase/client";
 import type { BrandKitRow } from "@/lib/supabase/database.types";
@@ -59,7 +61,9 @@ const SAVE_LABEL: Record<SaveState, string> = {
   erreur: "Enregistrement dans le compte impossible. Vos réglages restent sur cet appareil.",
 };
 
-export function Studio({ account = null, project = null, signInHref = null }: {
+export function Studio({ account = null, project = null, signInHref = null, planId = "gratuit" }: {
+  /** Offre de l'espace ; « gratuit » sans compte. */
+  planId?: PlanId;
   account?: StudioAccount | null;
   project?: LoadedProject | null;
   /** Lien vers la connexion quand les comptes sont ouverts et que personne n'est connecté. */
@@ -197,15 +201,47 @@ export function Studio({ account = null, project = null, signInHref = null }: {
     }
   };
 
+  const plan = getPlan(planId);
+  const applied = useMemo(
+    () => applyPlan(plan, { watermark: settings.wm, format: settings.format, logo }),
+    [plan, settings.wm, settings.format, logo],
+  );
+
   const brand: Brand = useMemo(() => ({
     name: settings.name, phone: settings.phone, title: settings.title, hook: settings.hook,
-    cta: settings.cta, site: settings.site, color: settings.color, logo,
-  }), [settings, logo]);
+    cta: settings.cta, site: settings.site, color: settings.color, logo: applied.logo,
+  }), [settings, applied.logo]);
 
   const opts: VideoOptions = useMemo(() => ({
-    style: settings.style, transition: settings.trans, format: settings.format,
-    pace: Number(settings.pace) || 1, watermark: settings.wm,
-  }), [settings]);
+    style: settings.style, transition: settings.trans, format: applied.format,
+    pace: Number(settings.pace) || 1, watermark: applied.watermark,
+  }), [settings.style, settings.trans, settings.pace, applied.format, applied.watermark]);
+
+  // Vidéos restantes ce mois-ci (comptes en offre limitée).
+  const [remaining, setRemaining] = useState<number | null>(null);
+  useEffect(() => {
+    if (!account || plan.videosPerMonth === null) return;
+    getBrowserSupabase().rpc("video_quota", { ws: account.workspaceId }).then(({ data }) => {
+      const left = (data as { remaining?: number | null } | null)?.remaining;
+      if (typeof left === "number") setRemaining(left);
+    });
+  }, [account, plan.videosPerMonth]);
+
+  const beforeRecord = account
+    ? async (duration: number): Promise<string | null> => {
+        const { data, error } = await getBrowserSupabase().rpc("record_video", {
+          ws: account.workspaceId, project: projectId, video_format: opts.format, duration, wants_watermark: opts.watermark,
+        });
+        if (error) return quotaErrorMessage(error.message);
+        const left = (data as { remaining?: number | null } | null)?.remaining;
+        setRemaining(typeof left === "number" ? left : null);
+        return null;
+      }
+    : undefined;
+
+  const quotaLabel = remaining === null ? null
+    : remaining === 0 ? "Plus de vidéo gratuite ce mois-ci."
+    : `Il vous reste ${remaining} vidéo${remaining > 1 ? "s" : ""} gratuite${remaining > 1 ? "s" : ""} ce mois-ci.`;
 
   const renderPairs = useMemo(() => (samples ? pairsForRender(pairs, samples) : null), [pairs, samples]);
   const sample = usesSamples(pairs);
@@ -267,16 +303,16 @@ export function Studio({ account = null, project = null, signInHref = null }: {
               )}
             </div>
             <div id="pane-marque" role="tabpanel" aria-labelledby="tab-marque" hidden={tab !== "marque"}>
-              <BrandPanel settings={settings} logoSrc={logo?.src ?? null} savedLabel={SAVE_LABEL[saveState]} onChange={updateSettings} onLogo={onLogo} />
+              <BrandPanel settings={settings} logoInVideo={plan.logo} logoSrc={logo?.src ?? null} savedLabel={SAVE_LABEL[saveState]} onChange={updateSettings} onLogo={onLogo} />
             </div>
             <div id="pane-style" role="tabpanel" aria-labelledby="tab-style" hidden={tab !== "style"}>
-              <StylePanel settings={settings} onChange={updateSettings} />
+              <StylePanel settings={settings} plan={plan} onChange={updateSettings} />
             </div>
           </form>
         </div>
 
         <div className="order-1 lg:order-2">
-          <Preview pairs={renderPairs} brand={brand} opts={opts} isSample={sample} />
+          <Preview pairs={renderPairs} brand={brand} opts={opts} isSample={sample} beforeRecord={beforeRecord} quotaLabel={quotaLabel} />
         </div>
       </div>
     </div>

@@ -6,6 +6,7 @@ import { IconCheck } from "@/components/ui/icons";
 import { getAccount } from "@/lib/account";
 import { getPlan } from "@/lib/plans";
 import { listProjects } from "@/lib/projects-server";
+import { getServerSupabase } from "@/lib/supabase/server";
 import { renameWorkspace } from "./actions";
 import { DeleteProjectButton } from "./DeleteProjectButton";
 
@@ -15,7 +16,12 @@ export default async function AccountPage() {
   const account = await getAccount();
   if (!account) redirect("/connexion?suite=/compte");
   const plan = getPlan(account.workspace.plan);
-  const projects = await listProjects(account);
+  const supabase = await getServerSupabase();
+  const [projects, { data: quota }] = await Promise.all([
+    listProjects(account),
+    supabase.rpc("video_quota", { ws: account.workspace.id }),
+  ]);
+  const used = (quota as { used?: number } | null)?.used ?? 0;
   const date = new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" });
 
   return (
@@ -54,7 +60,9 @@ export default async function AccountPage() {
             <p className="m-0 mb-4 text-mute">{plan.forWho}</p>
             <ul className="m-0 grid list-none gap-2 p-0">
               <li className="flex gap-2"><IconCheck width={20} height={20} className="shrink-0 text-sig" />
-                {plan.videosPerMonth === null ? "Vidéos illimitées" : `${plan.videosPerMonth} vidéos par mois`}</li>
+                {plan.videosPerMonth === null
+                  ? `Vidéos illimitées (${used} ce mois-ci)`
+                  : `${used} vidéo${used > 1 ? "s" : ""} sur ${plan.videosPerMonth} ce mois-ci`}</li>
               <li className="flex gap-2"><IconCheck width={20} height={20} className="shrink-0 text-sig" />
                 {plan.watermark ? "Petit filigrane Révélo" : "Sans filigrane"}</li>
             </ul>

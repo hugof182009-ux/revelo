@@ -14,7 +14,9 @@ const FIELDS: { key: TextKey; label: string; type?: string }[] = [
   { key: "site", label: "Site web ou Instagram" },
 ];
 
-export function BrandPanel({ settings, logoSrc, savedLabel, onChange, onLogo }: {
+export function BrandPanel({ settings, logoSrc, logoInVideo, savedLabel, onChange, onLogo }: {
+  /** Faux en Gratuit : le logo est gardé mais n'apparaît pas dans la vidéo. */
+  logoInVideo: boolean;
   settings: SavedSettings;
   logoSrc: string | null;
   savedLabel: string;
@@ -43,7 +45,7 @@ export function BrandPanel({ settings, logoSrc, savedLabel, onChange, onLogo }: 
         ) : (
           <span className="grid size-16 place-items-center rounded bg-[#121211] text-xs text-mute">Logo</span>
         )}
-        <span><strong>{logoSrc ? "Changer le logo" : "Ajouter votre logo"}</strong><br /><small className="text-mute">PNG ou JPG, gardé sur cet appareil</small></span>
+        <span><strong>{logoSrc ? "Changer le logo" : "Ajouter votre logo"}</strong><br /><small className="text-mute">{logoInVideo ? "PNG ou JPG" : "Apparaît dans vos vidéos avec l'offre Pro"}</small></span>
       </label>
 
       <fieldset className="m-0 mt-5 border-0 p-0">
