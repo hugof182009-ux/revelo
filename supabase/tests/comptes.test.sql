@@ -1,7 +1,7 @@
 -- Sécurité des comptes : chaque entreprise ne voit et ne modifie que ses propres données.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(18);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'jean@atelier-dumont.be', '{"full_name": "Atelier Dumont"}'),
@@ -35,6 +35,8 @@ select throws_ok(
   '42501', null, 'Jean ne peut pas s''ajouter à l''espace de Marie');
 select throws_ok($$update public.brand_kits set color = 'rouge'$$, '23514', null, 'couleur invalide refusée');
 select throws_ok($$delete from public.workspaces$$, '42501', null, 'Jean ne peut pas supprimer d''espace');
+
+select throws_ok($$select public.handle_new_user()$$, '42501', null, 'la fonction d''inscription n''est pas appelable par l''API');
 
 -- Visiteur anonyme
 reset role;
