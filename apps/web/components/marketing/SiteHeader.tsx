@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { IconMenu, Logo } from "@/components/ui/icons";
+import { authEnabled } from "@/lib/supabase/config";
 
 const LINKS = [
   { href: "/#comment", label: "Comment ça marche" },
@@ -53,6 +54,11 @@ export function SiteHeader() {
                 {l.label}
               </a>
             ))}
+            {authEnabled && (
+              <Link href="/compte" onClick={() => setOpen(false)} className="flex min-h-11 items-center rounded px-3 text-lg font-semibold text-mute hover:text-ink md:text-base">
+                Mon compte
+              </Link>
+            )}
             <Link href="/studio" onClick={() => setOpen(false)} className="btn btn-primary btn-sm mt-2 md:ml-2 md:mt-0">
               Créer ma vidéo
             </Link>
