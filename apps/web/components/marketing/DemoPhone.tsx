@@ -48,13 +48,7 @@ export function DemoPhone() {
   }, []);
 
   return (
-    <div className="relative mx-auto w-full max-w-[360px]">
-      <div aria-hidden className="pointer-events-none absolute -left-[170px] top-[9%] z-10 hidden -rotate-6 flex-col items-end text-sig xl:flex">
-        <span className="text-right font-hand text-2xl leading-tight">Votre chantier,<br />en vidéo</span>
-        <svg viewBox="0 0 120 90" width="92" height="70" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M8 10 C 40 6, 78 18, 96 58" /><path d="M80 52 L 97 62 L 104 42" />
-        </svg>
-      </div>
+    <div className="relative mx-auto w-full max-w-[340px]">
       <div className="mx-auto max-w-[340px] rounded-[34px] bg-black p-2.5 shadow-[0_30px_60px_rgba(0,0,0,.5),0_0_0_1px_#2a2a27]">
         <canvas ref={canvasRef} width={1080} height={1920} className="block aspect-[9/16] w-full rounded-[25px] bg-black" aria-label="Exemple de vidéo avant/après d'une salle de bain, en lecture" role="img" />
       </div>
