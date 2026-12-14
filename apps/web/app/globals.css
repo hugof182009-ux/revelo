@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* Identité Révélo : fond chantier, jaune signalisation, Anton + Archivo */
+@theme {
+  --color-bg: #121211;
+  --color-panel: #1c1c1a;
+  --color-panel-2: #242422;
+  --color-line: #33332f;
+  --color-line-2: #45453f;
+  --color-ink: #f2f0eb;
+  --color-soft: #d9d6cf;
+  --color-mute: #a8a49b;
+  --color-sig: #ffc400;
+  --color-noir: #141414;
+  --font-display: var(--font-anton), Impact, sans-serif;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-hand: var(--font-marker), cursive;
+  --radius-chantier: 4px;
+}
+
+@layer base {
+  html { color-scheme: dark; scroll-padding-top: 84px; }
+  body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); overflow-x: clip; }
+  :focus-visible { outline: 3px solid var(--color-sig); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+@layer components {
+  /* bande de chantier jaune et noire */
+  .hazard { height: 10px; background: repeating-linear-gradient(135deg, var(--color-sig) 0 14px, var(--color-bg) 14px 28px); }
+  .hazard-dark { height: 14px; background: repeating-linear-gradient(135deg, var(--color-noir) 0 16px, var(--color-sig) 16px 32px); }
+
+  /* grain de béton léger, décoratif */
+  .grain { position: relative; }
+  .grain::after {
+    content: ""; position: absolute; inset: 0; z-index: 40; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 52px; padding: 0 1.4rem;
+    border-radius: var(--radius-chantier); border: 2px solid var(--color-line); font-weight: 800; text-transform: uppercase;
+    font-size: 15px; text-align: center; cursor: pointer;
+    transition: transform .18s cubic-bezier(.22,1,.36,1), box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,.4); border-color: var(--color-ink); }
+  .btn:active:not(:disabled) { transform: translateY(0) scale(.98); box-shadow: none; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn-primary { background: var(--color-sig); border-color: var(--color-sig); color: var(--color-noir); }
+  .btn-primary:hover:not(:disabled) { border-color: var(--color-sig); }
+  .btn-dark { background: var(--color-noir); border-color: var(--color-noir); color: var(--color-sig); }
+  .btn-dark:hover:not(:disabled) { border-color: var(--color-noir); }
+  .btn-sm { min-height: 44px; padding: 0 .9rem; font-size: 13px; }
+
+  .display { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: .01em; }
+}
+
+@keyframes enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes letter { from { opacity: 0; transform: translateY(.5em) rotate(4deg); } to { opacity: 1; transform: none; } }
+@keyframes pulse-box { 50% { transform: scale(1.12); } }
+@keyframes fill-photo { 0%, 25% { opacity: 0; transform: scale(.92); } 40%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes bar-loop { 0% { width: 0; } 65%, 90% { width: 100%; opacity: 1; } 100% { width: 100%; opacity: 0; } }
+
+.enter { animation: enter .6s cubic-bezier(.22,1,.36,1) both; animation-delay: var(--d, 0ms); }
+.split-letter { display: inline-block; opacity: 0; animation: letter .7s cubic-bezier(.215,.61,.355,1) both; animation-delay: calc(var(--i) * 30ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  *, *::before, *::after { animation-delay: 0ms !important; }
+  .enter, .split-letter { animation: none !important; opacity: 1; transform: none; }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "revelo",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "npm run dev -w @revelo/web",
+    "build": "npm run build -w @revelo/web",
+    "test": "npm run test -w @revelo/web",
+    "typecheck": "npm run typecheck -w @revelo/web"
+  },
+  "engines": { "node": ">=20" }
+}
