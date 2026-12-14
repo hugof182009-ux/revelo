@@ -12,8 +12,17 @@ export interface LoginState {
   email?: string;
 }
 
+/** Retour de Google (échange de code, même navigateur obligatoire). */
 function callbackUrl(next: string): string {
   return `${SITE_URL}/auth/callback?suite=${encodeURIComponent(safeNextPath(next))}`;
+}
+
+/**
+ * Retour du lien e-mail. Le modèle d'e-mail Supabase y ajoute token_hash et type :
+ * le lien marche alors sur n'importe quel appareil, même ouvert depuis l'application Gmail.
+ */
+function confirmUrl(next: string): string {
+  return `${SITE_URL}/auth/confirm?suite=${encodeURIComponent(safeNextPath(next))}`;
 }
 
 export async function sendMagicLink(_prev: LoginState, form: FormData): Promise<LoginState> {
@@ -26,7 +35,7 @@ export async function sendMagicLink(_prev: LoginState, form: FormData): Promise<
     const supabase = await getServerSupabase();
     ({ error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: callbackUrl(String(form.get("suite") ?? "")), shouldCreateUser: true },
+      options: { emailRedirectTo: confirmUrl(String(form.get("suite") ?? "")), shouldCreateUser: true },
     }));
   } catch {
     error = {};
