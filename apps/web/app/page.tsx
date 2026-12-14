@@ -1,15 +1,13 @@
 import { Example } from "@/components/marketing/Example";
-import { Facts } from "@/components/marketing/Facts";
 import { Faq } from "@/components/marketing/Faq";
 import { FinalCta } from "@/components/marketing/FinalCta";
 import { Hero } from "@/components/marketing/Hero";
-import { HowItWorks } from "@/components/marketing/HowItWorks";
 import { MobileCta } from "@/components/marketing/MobileCta";
+import { Panneau } from "@/components/marketing/Panneau";
 import { Pricing } from "@/components/marketing/Pricing";
+import { ScrollFilm } from "@/components/marketing/ScrollFilm";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
-import { Statement } from "@/components/marketing/Statement";
-import { Why } from "@/components/marketing/Why";
 import { FAQ } from "@/lib/faq";
 import { PLANS } from "@/lib/plans";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -39,13 +37,10 @@ export default function HomePage() {
       <SiteHeader />
       <main id="contenu">
         <Hero />
-        <Facts />
-        <Statement />
-        <HowItWorks />
+        <ScrollFilm />
         <Example />
-        <div aria-hidden className="hazard" />
-        <Why />
         <Pricing />
+        <Panneau />
         <Faq />
         <FinalCta />
       </main>
