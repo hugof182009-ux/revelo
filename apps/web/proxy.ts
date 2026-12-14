@@ -47,6 +47,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Le webhook Stripe n'a pas de session : inutile de la rafraîchir.
-  matcher: ["/((?!_next/static|_next/image|images/|api/stripe/|favicon.ico|sitemap.xml|robots.txt).*)"],
+  // Seulement les pages qui lisent la session : chaque passage consomme des crédits d'hébergement.
+  // La page d'accueil, les images et le webhook Stripe n'en ont pas besoin.
+  matcher: ["/compte/:path*", "/studio/:path*", "/connexion/:path*", "/auth/:path*"],
 };
