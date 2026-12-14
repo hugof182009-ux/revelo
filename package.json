@@ -1,12 +1,17 @@
 {
   "name": "revelo",
   "private": true,
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @revelo/web",
     "build": "npm run build -w @revelo/web",
     "test": "npm run test -w @revelo/web",
-    "typecheck": "npm run typecheck -w @revelo/web"
+    "typecheck": "npm run typecheck -w @revelo/web",
+    "test:db": "scripts/test-db.sh"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
