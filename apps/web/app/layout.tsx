@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Archivo, DM_Serif_Display, Permanent_Marker } from "next/font/google";
+import { Anton, Archivo, DM_Serif_Display, IBM_Plex_Mono } from "next/font/google";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const anton = Anton({ weight: "400", subsets: ["latin"], display: "swap", variable: "--font-anton" });
 const archivo = Archivo({ weight: ["400", "600", "700", "800", "900"], subsets: ["latin"], display: "swap", variable: "--font-archivo" });
 const serif = DM_Serif_Display({ weight: "400", subsets: ["latin"], display: "swap", variable: "--font-serif", preload: false });
-const marker = Permanent_Marker({ weight: "400", subsets: ["latin"], display: "swap", variable: "--font-marker", preload: false });
+const mono = IBM_Plex_Mono({ weight: ["400", "600"], subsets: ["latin"], display: "swap", variable: "--font-plex-mono" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -27,7 +27,7 @@ export const viewport: Viewport = { themeColor: "#121211", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr-BE" className={`${anton.variable} ${archivo.variable} ${serif.variable} ${marker.variable}`}>
+    <html lang="fr-BE" className={`${anton.variable} ${archivo.variable} ${serif.variable} ${mono.variable}`}>
       <body>
         <a href="#contenu" className="absolute left-3 -top-16 z-50 rounded bg-sig px-4 py-3 font-extrabold text-noir focus:top-3">
           Aller au contenu

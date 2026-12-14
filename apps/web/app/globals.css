@@ -14,7 +14,7 @@
   --color-noir: #141414;
   --font-display: var(--font-anton), Impact, sans-serif;
   --font-sans: var(--font-archivo), system-ui, sans-serif;
-  --font-hand: var(--font-marker), cursive;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --radius-chantier: 4px;
 }
 
@@ -53,6 +53,28 @@
   .btn-sm { min-height: 44px; padding: 0 .9rem; font-size: 13px; }
 
   .display { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; letter-spacing: .01em; }
+
+  /* Langage « plan technique » : quadrillage, étiquettes mono, cotes. */
+  .blueprint {
+    background-color: var(--color-bg);
+    background-image:
+      linear-gradient(rgba(242,240,235,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(242,240,235,.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-position: -1px -1px;
+  }
+  .mono { font-family: var(--font-mono); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  .dim-h, .dim-v { position: absolute; color: var(--color-sig); pointer-events: none; }
+  .dim-h { height: 1px; background: currentColor; }
+  .dim-v { width: 1px; background: currentColor; }
+  .dim-h::before, .dim-h::after { content: ""; position: absolute; top: -6px; width: 1px; height: 13px; background: currentColor; }
+  .dim-h::before { left: 0; } .dim-h::after { right: 0; }
+  .dim-v::before, .dim-v::after { content: ""; position: absolute; left: -6px; height: 1px; width: 13px; background: currentColor; }
+  .dim-v::before { top: 0; } .dim-v::after { bottom: 0; }
+  .dim-label { position: absolute; white-space: nowrap; background: var(--color-bg); padding: 2px 6px; }
+  .crop::before, .crop::after { content: ""; position: absolute; width: 22px; height: 22px; border-color: var(--color-sig); pointer-events: none; }
+  .crop::before { top: -10px; left: -10px; border-top: 2px solid; border-left: 2px solid; }
+  .crop::after { bottom: -10px; right: -10px; border-bottom: 2px solid; border-right: 2px solid; }
 }
 
 @keyframes enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }

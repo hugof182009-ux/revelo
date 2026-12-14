@@ -63,6 +63,11 @@ export class VideoRenderer {
     return this.tl.total;
   }
 
+  /** Segment de la vidéo affiché au temps t (sert au film piloté par le défilement). */
+  segmentAt(t: number): { segment: Segment; progress: number } {
+    return segmentAt(this.tl, t);
+  }
+
   /** Temps (s) au milieu de la comparaison avant/après : sert à l'image fixe. */
   get splitTime(): number {
     const s = this.tl.segments.find((x) => x.kind === "split")!;
