@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { IconCheck } from "@/components/ui/icons";
+import { PURCHASABLE } from "@/lib/billing/plans";
 import { allowedFormats, formatEur, monthsFreeWithYearly, PLANS, type Plan, type PlanId } from "@/lib/plans";
 
 type Billing = "mois" | "an";
@@ -24,7 +25,8 @@ function Cell({ value }: { value: string | boolean }) {
   return <>{value}</>;
 }
 
-export function Pricing() {
+/** paymentsOpen : le paiement Stripe est configuré sur le serveur. */
+export function Pricing({ paymentsOpen }: { paymentsOpen: boolean }) {
   const [billing, setBilling] = useState<Billing>("mois");
   const [mobilePlan, setMobilePlan] = useState<PlanId>("pro");
 
@@ -100,9 +102,7 @@ export function Pricing() {
                       {billing === "an" && p.monthlyEur > 0 && (
                         <span className="mt-1 block text-xs font-semibold">{monthsFreeWithYearly(p)} mois offerts</span>
                       )}
-                      <Link href="/studio" className={`btn btn-sm mt-4 w-full ${p.highlighted ? "btn-dark" : "border-noir text-noir"}`}>
-                        {p.monthlyEur === 0 ? "Commencer" : "Essayer"}
-                      </Link>
+                      <PlanAction plan={p} paymentsOpen={paymentsOpen} />
                     </td>
                   ))}
                 </tr>
@@ -111,7 +111,10 @@ export function Pricing() {
           </div>
 
           <div className="flex flex-wrap items-end justify-between gap-4 border-t-2 border-noir px-5 py-5 md:px-8">
-            <p className="m-0 max-w-[52ch] text-sm text-[#3d3b36]">Sans engagement : vous arrêtez quand vous voulez et gardez vos vidéos. Le paiement en ligne arrive bientôt.</p>
+            <p className="m-0 max-w-[52ch] text-sm text-[#3d3b36]">
+              Sans engagement : vous arrêtez quand vous voulez et gardez vos vidéos.{" "}
+              {paymentsOpen ? "Paiement sécurisé par Stripe, facture avec TVA." : "Le paiement en ligne arrive bientôt."}
+            </p>
             <p className="m-0 text-sm font-semibold">
               Bon pour accord : <span aria-hidden className="ml-1 inline-block w-28 border-b-2 border-dotted border-noir align-bottom" />
             </p>
@@ -120,4 +123,15 @@ export function Pricing() {
       </div>
     </section>
   );
+}
+
+function PlanAction({ plan, paymentsOpen }: { plan: Plan; paymentsOpen: boolean }) {
+  const look = `btn btn-sm mt-4 w-full ${plan.highlighted ? "btn-dark" : "border-noir text-noir"}`;
+  if (plan.monthlyEur === 0) return <Link href="/studio" className={look}>Commencer</Link>;
+  if (!PURCHASABLE.includes(plan.id as (typeof PURCHASABLE)[number])) {
+    return <span className="mt-4 block text-sm font-bold text-[#55534d]">Bientôt disponible</span>;
+  }
+  return paymentsOpen
+    ? <Link href="/compte" className={look}>Choisir {plan.name}</Link>
+    : <Link href="/studio" className={look}>Essayer</Link>;
 }

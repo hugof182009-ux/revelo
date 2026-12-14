@@ -4,15 +4,24 @@ import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { IconCheck } from "@/components/ui/icons";
 import { getAccount } from "@/lib/account";
-import { getPlan } from "@/lib/plans";
+import { billingEnabled } from "@/lib/billing/config";
+import { formatEur, getPlan } from "@/lib/plans";
 import { listProjects } from "@/lib/projects-server";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { renameWorkspace } from "./actions";
+import { openPortal, startCheckout } from "./billing-actions";
 import { DeleteProjectButton } from "./DeleteProjectButton";
 
 export const metadata: Metadata = { title: "Mon compte", robots: { index: false } };
 
-export default async function AccountPage() {
+const PAYMENT_MESSAGES: Record<string, string> = {
+  ok: "Paiement reçu, merci ! Votre offre Pro s'active dans quelques secondes : rechargez la page si besoin.",
+  annule: "Paiement annulé. Rien n'a été débité.",
+  erreur: "Le paiement n'a pas pu démarrer. Réessayez dans un instant.",
+};
+
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ paiement?: string }> }) {
+  const { paiement } = await searchParams;
   const account = await getAccount();
   if (!account) redirect("/connexion?suite=/compte");
   const plan = getPlan(account.workspace.plan);
@@ -28,6 +37,9 @@ export default async function AccountPage() {
     <>
       <SiteHeader />
       <main id="contenu" className="mx-auto max-w-[900px] px-5 py-12">
+        {paiement && PAYMENT_MESSAGES[paiement] && (
+          <p role="status" className="mb-6 mt-0 rounded border border-sig/40 bg-sig/10 p-4">{PAYMENT_MESSAGES[paiement]}</p>
+        )}
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="display m-0 text-[clamp(40px,7vw,64px)] leading-[1.1]">Mon compte</h1>
@@ -66,7 +78,7 @@ export default async function AccountPage() {
               <li className="flex gap-2"><IconCheck width={20} height={20} className="shrink-0 text-sig" />
                 {plan.watermark ? "Petit filigrane Révélo" : "Sans filigrane"}</li>
             </ul>
-            {plan.id === "gratuit" && <Link href="/#tarifs" className="btn btn-sm mt-4">Voir l'offre Pro</Link>}
+            <Billing account={account} />
           </section>
         </div>
 
@@ -110,5 +122,53 @@ export default async function AccountPage() {
         </section>
       </main>
     </>
+  );
+}
+
+const dateFr = new Intl.DateTimeFormat("fr-BE", { day: "numeric", month: "long", year: "numeric" });
+
+/** Passage en Pro ou gestion de l'abonnement, selon l'état de l'espace. */
+function Billing({ account }: { account: NonNullable<Awaited<ReturnType<typeof getAccount>>> }) {
+  const pro = getPlan("pro");
+  const ws = account.workspace;
+  const subscribed = Boolean(ws.subscription_status && ws.subscription_status !== "canceled");
+
+  if (!billingEnabled) {
+    return ws.plan === "gratuit"
+      ? <p className="mb-0 mt-4 text-sm text-mute">Le paiement en ligne arrive bientôt.</p>
+      : null;
+  }
+  if (account.role !== "owner") {
+    return <p className="mb-0 mt-4 text-sm text-mute">Seul le propriétaire de l'espace gère l'abonnement.</p>;
+  }
+  if (subscribed) {
+    const end = ws.current_period_end ? dateFr.format(new Date(ws.current_period_end)) : null;
+    return (
+      <div className="mt-4">
+        {ws.subscription_status === "past_due" && (
+          <p className="mb-3 mt-0 text-sm text-sig">Le dernier paiement a échoué. Mettez à jour votre carte pour garder l'offre Pro.</p>
+        )}
+        {end && (
+          <p className="mb-3 mt-0 text-sm text-soft">
+            {ws.cancel_at_period_end ? `Se termine le ${end}.` : `Prochain renouvellement le ${end}.`}
+          </p>
+        )}
+        <form action={openPortal}>
+          <button type="submit" className="btn btn-sm">Gérer mon abonnement</button>
+        </form>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-5 grid gap-2">
+      <form action={startCheckout}>
+        <input type="hidden" name="periode" value="month" />
+        <button type="submit" className="btn btn-primary btn-sm w-full">Passer en Pro · {formatEur(pro.monthlyEur)} HTVA / mois</button>
+      </form>
+      <form action={startCheckout}>
+        <input type="hidden" name="periode" value="year" />
+        <button type="submit" className="btn btn-sm w-full">Ou {formatEur(pro.yearlyEur)} HTVA / an (2 mois offerts)</button>
+      </form>
+    </div>
   );
 }

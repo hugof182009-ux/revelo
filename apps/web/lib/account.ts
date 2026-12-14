@@ -7,7 +7,10 @@ export interface Account {
   userId: string;
   email: string;
   role: MemberRole;
-  workspace: { id: string; name: string; plan: PlanId };
+  workspace: {
+    id: string; name: string; plan: PlanId;
+    subscription_status: string | null; current_period_end: string | null; cancel_at_period_end: boolean;
+  };
   brandKit: BrandKitRow | null;
 }
 
@@ -38,7 +41,9 @@ async function loadAccount(): Promise<Account | null> {
   if (!member) return null;
 
   const [{ data: workspace }, { data: brandKit }] = await Promise.all([
-    supabase.from("workspaces").select("id, name, plan").eq("id", member.workspace_id).single(),
+    supabase.from("workspaces")
+      .select("id, name, plan, subscription_status, current_period_end, cancel_at_period_end")
+      .eq("id", member.workspace_id).single(),
     supabase.from("brand_kits").select("*").eq("workspace_id", member.workspace_id).maybeSingle(),
   ]);
   if (!workspace) return null;
