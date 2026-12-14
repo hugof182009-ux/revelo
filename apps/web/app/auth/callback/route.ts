@@ -3,7 +3,11 @@ import { safeNextPath } from "@/lib/auth/redirect";
 import { authEnabled } from "@/lib/supabase/config";
 import { getServerSupabase } from "@/lib/supabase/server";
 
-/** Retour du lien magique ou de Google : échange le code contre une session. */
+/**
+ * Retour de Google (code à échanger) ou du lien e-mail (session dans le fragment #...).
+ * Le fragment n'arrive jamais au serveur : on renvoie vers /auth/lien, et le navigateur
+ * le conserve pendant la redirection.
+ */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
   const code = searchParams.get("code");
@@ -14,5 +18,9 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(new URL(next, origin));
   }
-  return NextResponse.redirect(new URL("/connexion?erreur=lien", origin));
+  if (code || searchParams.get("error")) return NextResponse.redirect(new URL("/connexion?erreur=lien", origin));
+
+  const lien = new URL("/auth/lien", origin);
+  lien.searchParams.set("suite", next);
+  return NextResponse.redirect(lien);
 }

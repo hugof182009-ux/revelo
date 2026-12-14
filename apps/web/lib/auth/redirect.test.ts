@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AFTER_LOGIN, isProtectedPath, isValidEmail, loginOtpType, safeNextPath } from "./redirect";
+import { AFTER_LOGIN, isProtectedPath, isValidEmail, safeNextPath } from "./redirect";
 
 describe("safeNextPath", () => {
   it("garde un chemin interne", () => {
@@ -36,16 +36,5 @@ describe("isProtectedPath", () => {
     expect(isProtectedPath("/comptes")).toBe(false);
     expect(isProtectedPath("/studio")).toBe(false);
     expect(isProtectedPath("/")).toBe(false);
-  });
-});
-
-describe("loginOtpType", () => {
-  it("accepte les liens de connexion et d'inscription", () => {
-    expect(loginOtpType("email")).toBe("email");
-    expect(loginOtpType("magiclink")).toBe("magiclink");
-    expect(loginOtpType("signup")).toBe("signup");
-  });
-  it("refuse les autres usages (récupération, invitation, changement d'e-mail)", () => {
-    for (const t of ["recovery", "invite", "email_change", "", null]) expect(loginOtpType(t)).toBeNull();
   });
 });

@@ -1,8 +1,9 @@
 "use server";
 
+import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { isValidEmail, safeNextPath } from "@/lib/auth/redirect";
-import { authEnabled } from "@/lib/supabase/config";
+import { authEnabled, supabaseEnv } from "@/lib/supabase/config";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { SITE_URL } from "@/lib/site";
 
@@ -12,17 +13,21 @@ export interface LoginState {
   email?: string;
 }
 
-/** Retour de Google (échange de code, même navigateur obligatoire). */
+/** Adresse de retour autorisée dans Supabase (Redirect URLs), pour Google comme pour le lien e-mail. */
 function callbackUrl(next: string): string {
   return `${SITE_URL}/auth/callback?suite=${encodeURIComponent(safeNextPath(next))}`;
 }
 
 /**
- * Retour du lien e-mail. Le modèle d'e-mail Supabase y ajoute token_hash et type :
- * le lien marche alors sur n'importe quel appareil, même ouvert depuis l'application Gmail.
+ * Client d'envoi du lien e-mail en mode « lien » (implicit) : la session revient dans le fragment
+ * de l'adresse, ce qui marche sur n'importe quel appareil, même ouvert depuis l'application Gmail.
+ * Le mode PKCE des clients SSR exige au contraire le navigateur qui a demandé le lien.
  */
-function confirmUrl(next: string): string {
-  return `${SITE_URL}/auth/confirm?suite=${encodeURIComponent(safeNextPath(next))}`;
+function linkMailer() {
+  const { url, key } = supabaseEnv();
+  return createClient(url, key, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
 }
 
 export async function sendMagicLink(_prev: LoginState, form: FormData): Promise<LoginState> {
@@ -32,10 +37,9 @@ export async function sendMagicLink(_prev: LoginState, form: FormData): Promise<
 
   let error: { status?: number } | null;
   try {
-    const supabase = await getServerSupabase();
-    ({ error } = await supabase.auth.signInWithOtp({
+    ({ error } = await linkMailer().auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: confirmUrl(String(form.get("suite") ?? "")), shouldCreateUser: true },
+      options: { emailRedirectTo: callbackUrl(String(form.get("suite") ?? "")), shouldCreateUser: true },
     }));
   } catch {
     error = {};

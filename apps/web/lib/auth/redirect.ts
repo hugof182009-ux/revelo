@@ -23,11 +23,3 @@ export const PROTECTED_PREFIXES = ["/compte"] as const;
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
-
-/** Types de lien e-mail acceptés par /auth/confirm (connexion et première inscription). */
-const LOGIN_OTP_TYPES = ["email", "magiclink", "signup"] as const;
-export type LoginOtpType = (typeof LOGIN_OTP_TYPES)[number];
-
-export function loginOtpType(raw: string | null | undefined): LoginOtpType | null {
-  return LOGIN_OTP_TYPES.find((t) => t === raw) ?? null;
-}
