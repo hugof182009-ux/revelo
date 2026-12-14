@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { brandKitToSettings, settingsToBrandKit } from "@/lib/brand-kit";
 import { DEFAULT_SETTINGS, loadLogo, loadSettings, saveLogo, saveSettings, type SavedSettings } from "@/lib/brand-store";
@@ -9,6 +10,7 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import type { BrandKitRow } from "@/lib/supabase/database.types";
 import { SAMPLE_AFTER, SAMPLE_BEFORE, SAMPLE_DETAILS, loadFile, loadImage } from "@/lib/render/sample";
 import { BrandPanel } from "./BrandPanel";
+import { hydrateProject, saveLogo as saveLogoToAccount, saveProject, type LoadedProject } from "./cloud";
 import { Field, Panel } from "./Field";
 import { MAX_DETAILS, MAX_PAIRS, pairsForRender, usesSamples, type EditPair, type Samples } from "./model";
 import { PairEditor } from "./PairEditor";
@@ -23,7 +25,10 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 let nextId = 1;
-const newPair = (details: EditPair["details"] = []): EditPair => ({ id: nextId++, before: null, after: null, room: "", details });
+const newId = () => nextId++;
+const newPair = (details: EditPair["details"] = []): EditPair => ({
+  id: newId(), before: null, after: null, beforePath: null, afterPath: null, room: "", details,
+});
 
 /** Réduit le logo (600 px max) avant de le garder sur l'appareil. */
 async function shrinkLogo(file: File): Promise<string> {
@@ -40,7 +45,11 @@ async function shrinkLogo(file: File): Promise<string> {
 export interface StudioAccount {
   workspaceId: string;
   brandKit: BrandKitRow | null;
+  /** Lien signé temporaire vers le logo du compte. */
+  logoUrl: string | null;
 }
+
+type ProjectState = { status: "idle" | "saving" | "saved" | "error"; message: string };
 
 type SaveState = "" | "local" | "compte" | "erreur";
 const SAVE_LABEL: Record<SaveState, string> = {
@@ -50,7 +59,12 @@ const SAVE_LABEL: Record<SaveState, string> = {
   erreur: "Enregistrement dans le compte impossible. Vos réglages restent sur cet appareil.",
 };
 
-export function Studio({ account = null }: { account?: StudioAccount | null }) {
+export function Studio({ account = null, project = null, signInHref = null }: {
+  account?: StudioAccount | null;
+  project?: LoadedProject | null;
+  /** Lien vers la connexion quand les comptes sont ouverts et que personne n'est connecté. */
+  signInHref?: string | null;
+}) {
   const [tab, setTab] = useState<TabId>("pieces");
   const [settings, setSettings] = useState<SavedSettings>(DEFAULT_SETTINGS);
   const [hydrated, setHydrated] = useState(false);
@@ -62,18 +76,31 @@ export function Studio({ account = null }: { account?: StudioAccount | null }) {
   const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const remoteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const settingsRef = useRef(settings);
+  const [projectId, setProjectId] = useState<string | null>(project?.id ?? null);
+  const [projectState, setProjectState] = useState<ProjectState>({ status: "idle", message: "" });
+  const savedFilesRef = useRef<string[]>(
+    project?.pairs.flatMap((p) => [p.before?.path, p.after?.path]).filter((x): x is string => Boolean(x)) ?? [],
+  );
+  const logoPathRef = useRef<string | null>(account?.brandKit?.logo_path ?? null);
 
   // Réglages, logo, photos d'exemple et photos venues de la page d'accueil.
   useEffect(() => {
     const local = loadSettings();
-    const initial = account?.brandKit ? { ...local, ...brandKitToSettings(account.brandKit) } : local;
+    let initial = account?.brandKit ? { ...local, ...brandKitToSettings(account.brandKit) } : local;
+    if (project) initial = { ...initial, title: project.title, hook: project.hook };
     settingsRef.current = initial;
     setSettings(initial);
     setHydrated(true);
-    const logoData = loadLogo();
-    if (logoData) loadImage(logoData).then(setLogo).catch(() => undefined);
+    const logoSrc = account?.logoUrl ?? loadLogo();
+    if (logoSrc) loadImage(logoSrc).then(setLogo).catch(() => undefined);
     Promise.all([loadImage(SAMPLE_BEFORE), loadImage(SAMPLE_AFTER)]).then(([before, after]) => setSamples({ before, after }));
 
+    if (project) {
+      hydrateProject(project, newId)
+        .then((loaded) => setPairs(loaded.length ? loaded : [newPair()]))
+        .catch(() => setMessage("Certaines photos du chantier n'ont pas pu être chargées."));
+      return;
+    }
     const pending = takePendingPhotos();
     if (pending.before || pending.after) {
       Promise.all([pending.before && loadFile(pending.before), pending.after && loadFile(pending.after)])
@@ -106,13 +133,55 @@ export function Studio({ account = null }: { account?: StudioAccount | null }) {
   };
 
   const onLogo = async (file: File) => {
+    let img: HTMLImageElement;
     try {
       const data = await shrinkLogo(file);
-      setLogo(await loadImage(data));
+      img = await loadImage(data);
+      setLogo(img);
       saveLogo(data);
       setMessage("");
     } catch {
       setMessage("Logo illisible. Essayez un PNG ou JPG.");
+      return;
+    }
+    if (!account) return;
+    try {
+      logoPathRef.current = await saveLogoToAccount(account.workspaceId, img, logoPathRef.current);
+      flash("compte");
+    } catch {
+      flash("erreur");
+    }
+  };
+
+  const onSaveProject = async () => {
+    if (!account || projectState.status === "saving") return;
+    if (!pairs.some((p) => p.before || p.after)) {
+      setProjectState({ status: "error", message: "Ajoutez au moins une photo avant d'enregistrer." });
+      return;
+    }
+    setProjectState({ status: "saving", message: "Envoi des photos…" });
+    try {
+      const result = await saveProject({
+        workspaceId: account.workspaceId, projectId, title: settingsRef.current.title, hook: settingsRef.current.hook,
+        pairs, previousFiles: savedFilesRef.current,
+      });
+      savedFilesRef.current = result.files;
+      setProjectId(result.projectId);
+      // Les photos envoyées gardent leur chemin ; on ne touche pas aux pièces modifiées pendant l'envoi.
+      setPairs((current) => current.map((p) => {
+        const saved = result.pairs.find((x) => x.id === p.id);
+        if (!saved) return p;
+        return {
+          ...p,
+          beforePath: p.before === saved.before ? saved.beforePath : p.beforePath,
+          afterPath: p.after === saved.after ? saved.afterPath : p.afterPath,
+        };
+      }));
+      window.history.replaceState(null, "", `/studio?chantier=${result.projectId}`);
+      const time = new Date().toLocaleTimeString("fr-BE", { hour: "2-digit", minute: "2-digit" });
+      setProjectState({ status: "saved", message: `Chantier enregistré à ${time}.` });
+    } catch {
+      setProjectState({ status: "error", message: "Enregistrement impossible. Vérifiez votre connexion et réessayez." });
     }
   };
 
@@ -121,7 +190,7 @@ export function Studio({ account = null }: { account?: StudioAccount | null }) {
   const onPhoto = async (id: number, slot: "before" | "after", file: File) => {
     try {
       const img = await loadFile(file);
-      setPairs((ps) => ps.map((p) => (p.id !== id ? p : { ...p, [slot]: img, details: slot === "after" ? [] : p.details })));
+      setPairs((ps) => ps.map((p) => (p.id !== id ? p : { ...p, [slot]: img, [`${slot}Path`]: null, details: slot === "after" ? [] : p.details })));
       setMessage("");
     } catch {
       setMessage("Image illisible. Essayez une photo JPG ou PNG.");
@@ -145,7 +214,9 @@ export function Studio({ account = null }: { account?: StudioAccount | null }) {
     <div className="mx-auto max-w-[1240px] px-5 pb-16 pt-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <h1 className="display m-0 text-[clamp(44px,7vw,72px)] leading-none">Studio</h1>
-        <p className="m-0 text-mute">Vos photos restent sur cet appareil.</p>
+        <p className="m-0 text-mute">
+          {account ? "Vos chantiers sont enregistrés dans votre compte." : "Vos photos restent sur cet appareil."}
+        </p>
       </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,390px)]">
@@ -170,6 +241,19 @@ export function Studio({ account = null }: { account?: StudioAccount | null }) {
                   <Field label="Titre du projet" value={settings.title} onChange={(e) => updateSettings({ title: e.target.value })} />
                   <Field label="Phrase d'accroche" value={settings.hook} onChange={(e) => updateSettings({ hook: e.target.value })} />
                 </div>
+                {account && (
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={onSaveProject} disabled={projectState.status === "saving"} className="btn btn-primary btn-sm">
+                      {projectState.status === "saving" ? "Enregistrement…" : projectId ? "Enregistrer les modifications" : "Enregistrer le chantier"}
+                    </button>
+                    <p role="status" className={`m-0 text-sm ${projectState.status === "error" ? "text-sig" : "text-mute"}`}>{projectState.message}</p>
+                  </div>
+                )}
+                {!account && signInHref && (
+                  <p className="mb-0 mt-4 text-sm text-mute">
+                    <Link href={signInHref} className="font-bold text-sig underline">Connectez-vous</Link> pour garder vos chantiers et les retrouver sur tous vos appareils.
+                  </p>
+                )}
               </Panel>
               {pairs.map((p, i) => (
                 <PairEditor key={p.id} pair={p} index={i} canRemove={pairs.length > 1} isSample={i === 0 && sample}

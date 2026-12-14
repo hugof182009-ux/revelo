@@ -13,6 +13,8 @@ export const SAMPLE_DETAILS: DetailPoint[] = [
 export function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    // Photos du stockage (autre domaine) : sans CORS, le canvas serait bloqué à l'export.
+    if (/^https?:/.test(src)) img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("Image illisible"));
     img.src = src;

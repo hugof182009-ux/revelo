@@ -1,13 +1,15 @@
 import type { DetailPoint, RenderPair } from "@/lib/render/types";
 
-export const MAX_PAIRS = 3;
-export const MAX_DETAILS = 3;
+export { MAX_DETAILS, MAX_PAIRS } from "@/lib/projects";
 
 /** Une pièce telle qu'on l'édite dans le studio. */
 export interface EditPair {
   id: number;
   before: HTMLImageElement | null;
   after: HTMLImageElement | null;
+  /** Chemin de la photo dans le stockage du compte ; null tant qu'elle n'est pas envoyée. */
+  beforePath: string | null;
+  afterPath: string | null;
   room: string;
   details: DetailPoint[];
 }

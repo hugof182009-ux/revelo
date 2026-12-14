@@ -3,7 +3,7 @@ import { pairsForRender, usesSamples, type EditPair } from "./model";
 
 const img = (name: string) => ({ src: name }) as unknown as HTMLImageElement;
 const samples = { before: img("ex-avant"), after: img("ex-apres") };
-const pair = (p: Partial<EditPair>): EditPair => ({ id: 1, before: null, after: null, room: "", details: [], ...p });
+const pair = (p: Partial<EditPair>): EditPair => ({ id: 1, before: null, after: null, beforePath: null, afterPath: null, room: "", details: [], ...p });
 
 describe("pairsForRender", () => {
   it("utilise les photos d'exemple quand aucune photo n'est ajoutée", () => {

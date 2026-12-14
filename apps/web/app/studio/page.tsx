@@ -3,6 +3,8 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { Studio } from "@/components/studio/Studio";
 import { getAccount } from "@/lib/account";
+import { getLogoUrl, getStudioProject } from "@/lib/projects-server";
+import { authEnabled } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
   title: "Studio",
@@ -10,13 +12,24 @@ export const metadata: Metadata = {
   alternates: { canonical: "/studio" },
 };
 
-export default async function StudioPage() {
+export default async function StudioPage({ searchParams }: { searchParams: Promise<{ chantier?: string }> }) {
+  const { chantier } = await searchParams;
   const account = await getAccount();
+  const [project, logoUrl] = account
+    ? await Promise.all([getStudioProject(account, chantier), getLogoUrl(account)])
+    : [null, null];
+
   return (
     <>
       <SiteHeader />
       <main id="contenu">
-        <Studio account={account && { workspaceId: account.workspace.id, brandKit: account.brandKit }} />
+        <Studio
+          // Nouvelle clé par chantier : ouvrir un autre chantier repart d'un studio propre.
+          key={project?.id ?? "nouveau"}
+          account={account && { workspaceId: account.workspace.id, brandKit: account.brandKit, logoUrl }}
+          project={project}
+          signInHref={authEnabled && !account ? "/connexion?suite=/studio" : null}
+        />
       </main>
       <SiteFooter />
     </>
