@@ -55,6 +55,15 @@ export type Database = {
         Update: { title?: string; hook?: string; pairs?: Json };
         Relationships: [];
       };
+      videos: {
+        Row: {
+          id: string; workspace_id: string; project_id: string | null; created_by: string | null;
+          format: "916" | "45"; duration_s: number; watermark: boolean; created_at: string;
+        };
+        Insert: { [_ in never]: never };
+        Update: { [_ in never]: never };
+        Relationships: [];
+      };
       brand_kits: {
         Row: BrandKitRow;
         Insert: { [_ in never]: never };
@@ -63,7 +72,13 @@ export type Database = {
       };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      video_quota: { Args: { ws: string }; Returns: Json };
+      record_video: {
+        Args: { ws: string; project: string | null; video_format: string; duration: number; wants_watermark: boolean };
+        Returns: Json;
+      };
+    };
     Enums: { plan_id: PlanId };
     CompositeTypes: { [_ in never]: never };
   };

@@ -95,3 +95,27 @@ export function formatEur(amount: number): string {
     maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
   }).format(amount);
 }
+
+/** Formats du studio permis par l'offre ("916" = 9:16, "45" = 4:5). */
+export function allowedFormats(plan: Plan): ReadonlyArray<"916" | "45"> {
+  return plan.formats.includes("4:5") ? ["916", "45"] : ["916"];
+}
+
+/**
+ * Réglages réellement appliqués à la vidéo selon l'offre :
+ * filigrane imposé, format et logo réservés au Pro. Le serveur applique les mêmes règles.
+ */
+export function applyPlan<L>(plan: Plan, wanted: { watermark: boolean; format: "916" | "45"; logo: L | null }) {
+  return {
+    watermark: plan.watermark ? true : wanted.watermark,
+    format: allowedFormats(plan).includes(wanted.format) ? wanted.format : "916",
+    logo: plan.logo ? wanted.logo : null,
+  } as const;
+}
+
+/** Messages des refus renvoyés par la base (record_video). */
+export function quotaErrorMessage(raw: string): string {
+  if (raw.includes("limite_atteinte")) return "Vous avez utilisé vos 3 vidéos gratuites ce mois-ci. Passez en Pro pour continuer.";
+  if (raw.includes("format_reserve_pro")) return "Le format 4:5 est réservé à l'offre Pro.";
+  return "Création impossible pour le moment. Vérifiez votre connexion et réessayez.";
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PLANS, canCreateVideo, getPlan, monthsFreeWithYearly } from "./plans";
+import { PLANS, allowedFormats, applyPlan, canCreateVideo, getPlan, monthsFreeWithYearly, quotaErrorMessage } from "./plans";
 
 describe("offres", () => {
   it("une seule offre est mise en avant", () => {
@@ -35,5 +35,34 @@ describe("limite de vidéos", () => {
   it("refuse un compteur invalide", () => {
     expect(() => canCreateVideo(getPlan("gratuit"), -1)).toThrow();
     expect(() => canCreateVideo(getPlan("gratuit"), 1.5)).toThrow();
+  });
+});
+
+describe("applyPlan", () => {
+  const gratuit = getPlan("gratuit");
+  const pro = getPlan("pro");
+  const logo = { src: "logo.png" };
+
+  it("impose le filigrane, le 9:16 et retire le logo en Gratuit", () => {
+    expect(applyPlan(gratuit, { watermark: false, format: "45", logo })).toEqual({ watermark: true, format: "916", logo: null });
+  });
+
+  it("respecte les choix en Pro", () => {
+    expect(applyPlan(pro, { watermark: false, format: "45", logo })).toEqual({ watermark: false, format: "45", logo });
+    expect(applyPlan(pro, { watermark: true, format: "916", logo: null })).toEqual({ watermark: true, format: "916", logo: null });
+  });
+
+  it("suit les limites de la base (3 vidéos en Gratuit)", () => {
+    expect(gratuit.videosPerMonth).toBe(3);
+    expect(allowedFormats(gratuit)).toEqual(["916"]);
+    expect(allowedFormats(pro)).toEqual(["916", "45"]);
+  });
+});
+
+describe("quotaErrorMessage", () => {
+  it("traduit les refus de la base", () => {
+    expect(quotaErrorMessage('P0001: limite_atteinte')).toContain("3 vidéos gratuites");
+    expect(quotaErrorMessage("format_reserve_pro")).toContain("4:5");
+    expect(quotaErrorMessage("network")).toContain("réessayez");
   });
 });
