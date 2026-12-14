@@ -1,0 +1,23 @@
+# dépendances et builds
+node_modules/
+.next/
+out/
+dist/
+coverage/
+.netlify/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets : seul .env.example est versionné
+.env
+.env.*
+!.env.example
+
+# outils locaux de la session (skills, réglages personnels)
+.agents/
+.claude/
+.taste-skill/
+.impeccable/config.local.json
+transitions/
+skills-lock.json
+.DS_Store
