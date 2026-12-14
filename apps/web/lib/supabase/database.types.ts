@@ -38,9 +38,17 @@ export type Database = {
   public: {
     Tables: {
       workspaces: {
-        Row: { id: string; name: string; plan: PlanId; created_at: string };
+        Row: {
+          id: string; name: string; plan: PlanId; created_at: string;
+          stripe_customer_id: string | null; stripe_subscription_id: string | null; subscription_status: string | null;
+          current_period_end: string | null; cancel_at_period_end: boolean;
+        };
         Insert: { [_ in never]: never };
-        Update: { name?: string };
+        /** Les comptes ne changent que « name » ; le reste est écrit par le webhook Stripe (clé secrète). */
+        Update: {
+          name?: string; plan?: PlanId; stripe_customer_id?: string | null; stripe_subscription_id?: string | null;
+          subscription_status?: string | null; current_period_end?: string | null; cancel_at_period_end?: boolean;
+        };
         Relationships: [];
       };
       workspace_members: {
