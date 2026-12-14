@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { brandKitToSettings, settingsToBrandKit } from "@/lib/brand-kit";
 import { DEFAULT_SETTINGS, loadLogo, loadSettings, saveLogo, saveSettings, type SavedSettings } from "@/lib/brand-store";
 import { takePendingPhotos } from "@/lib/pending-photos";
 import type { Brand, VideoOptions } from "@/lib/render/types";
+import { getBrowserSupabase } from "@/lib/supabase/client";
+import type { BrandKitRow } from "@/lib/supabase/database.types";
 import { SAMPLE_AFTER, SAMPLE_BEFORE, SAMPLE_DETAILS, loadFile, loadImage } from "@/lib/render/sample";
 import { BrandPanel } from "./BrandPanel";
 import { Field, Panel } from "./Field";
@@ -33,20 +36,39 @@ async function shrinkLogo(file: File): Promise<string> {
   return c.toDataURL("image/png");
 }
 
-export function Studio() {
+/** Compte connecté : le kit de marque vient de la base et y est enregistré. */
+export interface StudioAccount {
+  workspaceId: string;
+  brandKit: BrandKitRow | null;
+}
+
+type SaveState = "" | "local" | "compte" | "erreur";
+const SAVE_LABEL: Record<SaveState, string> = {
+  "": "",
+  local: "Enregistré sur cet appareil.",
+  compte: "Enregistré dans votre compte.",
+  erreur: "Enregistrement dans le compte impossible. Vos réglages restent sur cet appareil.",
+};
+
+export function Studio({ account = null }: { account?: StudioAccount | null }) {
   const [tab, setTab] = useState<TabId>("pieces");
   const [settings, setSettings] = useState<SavedSettings>(DEFAULT_SETTINGS);
   const [hydrated, setHydrated] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("");
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
   const [pairs, setPairs] = useState<EditPair[]>(() => [newPair(SAMPLE_DETAILS.map((d) => ({ ...d })))]);
   const [samples, setSamples] = useState<Samples | null>(null);
   const [message, setMessage] = useState("");
   const savedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const remoteTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const settingsRef = useRef(settings);
 
   // Réglages, logo, photos d'exemple et photos venues de la page d'accueil.
   useEffect(() => {
-    setSettings(loadSettings());
+    const local = loadSettings();
+    const initial = account?.brandKit ? { ...local, ...brandKitToSettings(account.brandKit) } : local;
+    settingsRef.current = initial;
+    setSettings(initial);
     setHydrated(true);
     const logoData = loadLogo();
     if (logoData) loadImage(logoData).then(setLogo).catch(() => undefined);
@@ -60,15 +82,27 @@ export function Studio() {
     }
   }, []);
 
-  const updateSettings = (patch: Partial<SavedSettings>) => {
-    setSettings((s) => {
-      const next = { ...s, ...patch };
-      saveSettings(next);
-      return next;
-    });
-    setSaved(true);
+  const flash = (state: SaveState) => {
+    setSaveState(state);
     clearTimeout(savedTimer.current);
-    savedTimer.current = setTimeout(() => setSaved(false), 1800);
+    if (state !== "erreur") savedTimer.current = setTimeout(() => setSaveState(""), 1800);
+  };
+
+  const updateSettings = (patch: Partial<SavedSettings>) => {
+    const next = { ...settingsRef.current, ...patch };
+    settingsRef.current = next;
+    setSettings(next);
+    saveSettings(next);
+    if (!account) return flash("local");
+
+    clearTimeout(remoteTimer.current);
+    remoteTimer.current = setTimeout(async () => {
+      const { error } = await getBrowserSupabase()
+        .from("brand_kits")
+        .update(settingsToBrandKit(settingsRef.current))
+        .eq("workspace_id", account.workspaceId);
+      flash(error ? "erreur" : "compte");
+    }, 800);
   };
 
   const onLogo = async (file: File) => {
@@ -149,7 +183,7 @@ export function Studio() {
               )}
             </div>
             <div id="pane-marque" role="tabpanel" aria-labelledby="tab-marque" hidden={tab !== "marque"}>
-              <BrandPanel settings={settings} logoSrc={logo?.src ?? null} saved={saved} onChange={updateSettings} onLogo={onLogo} />
+              <BrandPanel settings={settings} logoSrc={logo?.src ?? null} savedLabel={SAVE_LABEL[saveState]} onChange={updateSettings} onLogo={onLogo} />
             </div>
             <div id="pane-style" role="tabpanel" aria-labelledby="tab-style" hidden={tab !== "style"}>
               <StylePanel settings={settings} onChange={updateSettings} />

@@ -14,10 +14,10 @@ const FIELDS: { key: TextKey; label: string; type?: string }[] = [
   { key: "site", label: "Site web ou Instagram" },
 ];
 
-export function BrandPanel({ settings, logoSrc, saved, onChange, onLogo }: {
+export function BrandPanel({ settings, logoSrc, savedLabel, onChange, onLogo }: {
   settings: SavedSettings;
   logoSrc: string | null;
-  saved: boolean;
+  savedLabel: string;
   onChange: (patch: Partial<SavedSettings>) => void;
   onLogo: (f: File) => void;
 }) {
@@ -60,7 +60,7 @@ export function BrandPanel({ settings, logoSrc, saved, onChange, onLogo }: {
             className="size-11 cursor-pointer rounded border border-line-2 bg-transparent" />
         </div>
       </fieldset>
-      <p role="status" className="mb-0 mt-4 min-h-5 text-sm text-mute">{saved ? "Enregistré sur cet appareil." : ""}</p>
+      <p role="status" className="mb-0 mt-4 min-h-5 text-sm text-mute">{savedLabel}</p>
     </Panel>
   );
 }
