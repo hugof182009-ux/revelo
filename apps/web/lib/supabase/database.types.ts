@@ -1,0 +1,51 @@
+/**
+ * Types de la base, alignés sur supabase/migrations.
+ * À régénérer avec `supabase gen types typescript` une fois le projet relié.
+ */
+export type PlanId = "gratuit" | "pro" | "equipe";
+export type MemberRole = "owner" | "member";
+
+export type BrandKitRow = {
+  workspace_id: string;
+  company_name: string;
+  phone: string;
+  cta: string;
+  site: string;
+  color: string;
+  style: "chantier" | "net" | "elegant";
+  transition: "volet" | "glisse" | "fondu" | "flash";
+  format: "916" | "45";
+  pace: number;
+  watermark: boolean;
+  logo_path: string | null;
+  updated_at: string;
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      workspaces: {
+        Row: { id: string; name: string; plan: PlanId; created_at: string };
+        Insert: { [_ in never]: never };
+        Update: { name?: string };
+        Relationships: [];
+      };
+      workspace_members: {
+        Row: { workspace_id: string; user_id: string; role: MemberRole; created_at: string };
+        Insert: { [_ in never]: never };
+        Update: { [_ in never]: never };
+        Relationships: [];
+      };
+      brand_kits: {
+        Row: BrandKitRow;
+        Insert: { [_ in never]: never };
+        Update: Partial<Omit<BrandKitRow, "workspace_id" | "updated_at">>;
+        Relationships: [];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: { [_ in never]: never };
+    Enums: { plan_id: PlanId };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
