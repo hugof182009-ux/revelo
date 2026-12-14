@@ -21,6 +21,19 @@ export type BrandKitRow = {
   updated_at: string;
 };
 
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type ProjectRow = {
+  id: string;
+  workspace_id: string;
+  title: string;
+  hook: string;
+  pairs: Json;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -34,6 +47,12 @@ export type Database = {
         Row: { workspace_id: string; user_id: string; role: MemberRole; created_at: string };
         Insert: { [_ in never]: never };
         Update: { [_ in never]: never };
+        Relationships: [];
+      };
+      projects: {
+        Row: ProjectRow;
+        Insert: { workspace_id: string; title?: string; hook?: string; pairs?: Json };
+        Update: { title?: string; hook?: string; pairs?: Json };
         Relationships: [];
       };
       brand_kits: {

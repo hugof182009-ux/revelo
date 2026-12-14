@@ -4,13 +4,13 @@ export type StyleId = "chantier" | "net" | "elegant";
 export type TransitionId = "volet" | "glisse" | "fondu" | "flash";
 export type FormatId = "916" | "45";
 
-export interface DetailPoint {
+export type DetailPoint = {
   /** position horizontale dans la photo, de 0 à 1 */
   u: number;
   /** position verticale dans la photo, de 0 à 1 */
   v: number;
   label: string;
-}
+};
 
 export interface RenderPair {
   before: Img;
