@@ -75,7 +75,8 @@ export function Preview({ pairs, brand, opts, isSample, beforeRecord, quotaLabel
     let lastUi = 0;
     const loop = (now: number) => {
       const r = rendererRef.current;
-      if (r && !busyRef.current) {
+      // Les photos d'exemple peuvent arriver après les polices : on attend la scène.
+      if (r?.hasScene && !busyRef.current) {
         if (!pausedRef.current) timeRef.current = (timeRef.current + (now - last) / 1000) % r.duration;
         r.draw(timeRef.current);
         if (now - lastUi > 100) { setTime(timeRef.current); lastUi = now; }
@@ -99,7 +100,7 @@ export function Preview({ pairs, brand, opts, isSample, beforeRecord, quotaLabel
   const makeVideo = async () => {
     const r = rendererRef.current;
     const canvas = canvasRef.current;
-    if (!r || !canvas || busy) return;
+    if (!r?.hasScene || !canvas || busy) return;
     if (!canRecord()) {
       setStatus("Ce navigateur ne peut pas créer la vidéo. Essayez Chrome ou Safari à jour.");
       return;
@@ -135,6 +136,7 @@ export function Preview({ pairs, brand, opts, isSample, beforeRecord, quotaLabel
     const r = rendererRef.current;
     const canvas = canvasRef.current;
     if (!r || !canvas || busy) return;
+    if (!r.hasScene) return;
     const keep = timeRef.current;
     r.draw(r.splitTime);
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, "image/png"));

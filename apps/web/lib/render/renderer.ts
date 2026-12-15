@@ -59,6 +59,11 @@ export class VideoRenderer {
     this.tl = buildTimeline(pairs, opts.pace);
   }
 
+  /** Faux tant que setScene n'a pas été appelé : rien à dessiner. */
+  get hasScene(): boolean {
+    return this.tl !== undefined;
+  }
+
   get duration(): number {
     return this.tl.total;
   }
