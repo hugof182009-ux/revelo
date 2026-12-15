@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getAccount } from "@/lib/account";
 import { automaticTax, billingEnabled, getStripe, prices } from "@/lib/billing/config";
 import { priceFor, type Interval } from "@/lib/billing/plans";
-import { SITE_URL } from "@/lib/site";
+import { siteUrlForLinks } from "@/lib/site-server";
 import { getServerSupabase } from "@/lib/supabase/server";
 
 /** Ouvre la page de paiement Stripe pour passer en Pro. */
@@ -23,6 +23,7 @@ export async function startCheckout(form: FormData): Promise<void> {
   // Déjà abonné : on gère l'abonnement existant plutôt que d'en créer un second.
   if (ws?.stripe_customer_id && ws.subscription_status && ws.subscription_status !== "canceled") return openPortal();
 
+  const site = await siteUrlForLinks();
   const customer = ws?.stripe_customer_id ?? undefined;
   const session = await getStripe().checkout.sessions.create({
     mode: "subscription",
@@ -38,8 +39,8 @@ export async function startCheckout(form: FormData): Promise<void> {
     tax_id_collection: { enabled: true },
     automatic_tax: { enabled: automaticTax },
     allow_promotion_codes: true,
-    success_url: `${SITE_URL}/compte?paiement=ok`,
-    cancel_url: `${SITE_URL}/compte?paiement=annule`,
+    success_url: `${site}/compte?paiement=ok`,
+    cancel_url: `${site}/compte?paiement=annule`,
   });
   if (!session.url) redirect("/compte?paiement=erreur");
   redirect(session.url);
@@ -56,7 +57,7 @@ export async function openPortal(): Promise<void> {
   const portal = await getStripe().billingPortal.sessions.create({
     customer: ws.stripe_customer_id,
     locale: "fr",
-    return_url: `${SITE_URL}/compte`,
+    return_url: `${await siteUrlForLinks()}/compte`,
   });
   redirect(portal.url);
 }

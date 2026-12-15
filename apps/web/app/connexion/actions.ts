@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { isValidEmail, safeNextPath } from "@/lib/auth/redirect";
 import { authEnabled, supabaseEnv } from "@/lib/supabase/config";
 import { getServerSupabase } from "@/lib/supabase/server";
-import { SITE_URL } from "@/lib/site";
+import { siteUrlForLinks } from "@/lib/site-server";
 
 export interface LoginState {
   status: "idle" | "sent" | "error";
@@ -14,8 +14,8 @@ export interface LoginState {
 }
 
 /** Adresse de retour autorisée dans Supabase (Redirect URLs), pour Google comme pour le lien e-mail. */
-function callbackUrl(next: string): string {
-  return `${SITE_URL}/auth/callback?suite=${encodeURIComponent(safeNextPath(next))}`;
+async function callbackUrl(next: string): Promise<string> {
+  return `${await siteUrlForLinks()}/auth/callback?suite=${encodeURIComponent(safeNextPath(next))}`;
 }
 
 /**
@@ -39,7 +39,7 @@ export async function sendMagicLink(_prev: LoginState, form: FormData): Promise<
   try {
     ({ error } = await linkMailer().auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: callbackUrl(String(form.get("suite") ?? "")), shouldCreateUser: true },
+      options: { emailRedirectTo: await callbackUrl(String(form.get("suite") ?? "")), shouldCreateUser: true },
     }));
   } catch {
     error = {};
@@ -59,7 +59,7 @@ export async function signInWithGoogle(form: FormData): Promise<void> {
   const supabase = await getServerSupabase();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: callbackUrl(String(form.get("suite") ?? "")) },
+    options: { redirectTo: await callbackUrl(String(form.get("suite") ?? "")) },
   });
   if (error || !data.url) redirect("/connexion?erreur=google");
   redirect(data.url);

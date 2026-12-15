@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Archivo, DM_Serif_Display, IBM_Plex_Mono } from "next/font/google";
+import { AuthFragmentForwarder } from "@/components/AuthFragmentForwarder";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#contenu" className="absolute left-3 -top-16 z-50 rounded bg-sig px-4 py-3 font-extrabold text-noir focus:top-3">
           Aller au contenu
         </a>
+        <AuthFragmentForwarder />
         {children}
       </body>
     </html>
