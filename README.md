@@ -43,6 +43,12 @@ Sans variables Supabase, le site et le studio marchent sans compte, et `/compte`
 3. Authentication > URL Configuration : Site URL = adresse du site, et ajouter `https://<site>/auth/callback` aux Redirect URLs.
 4. Renseigner les variables de `.env.example` dans Netlify.
 
-## Déploiement
+## Déploiement (Cloudflare Workers, plan gratuit)
 
-Netlify, configuré par `netlify.toml` (base `apps/web`).
+Le site tourne sur Cloudflare Workers grâce à OpenNext (`apps/web/wrangler.jsonc`, `apps/web/open-next.config.ts`).
+
+- Tester en local dans l'environnement Cloudflare : `npm run cf:preview -w @revelo/web` (variables dans `apps/web/.dev.vars`).
+- Déploiement automatique : Cloudflare > Workers & Pages > projet relié au dépôt GitHub, dossier racine `apps/web`,
+  commande de build `npx opennextjs-cloudflare build`, commande de déploiement `npx opennextjs-cloudflare deploy`.
+- Variables de build (lues à la construction) : `NEXT_PUBLIC_*` et `LEGAL_*`.
+- Variables d'exécution (Settings > Variables and secrets) : `STRIPE_*`, `SUPABASE_SECRET_KEY` (en secret), et de nouveau les `NEXT_PUBLIC_*`.

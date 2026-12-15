@@ -21,3 +21,6 @@ next-env.d.ts
 transitions/
 skills-lock.json
 .DS_Store
+.open-next/
+.wrangler/
+.dev.vars
