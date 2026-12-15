@@ -117,6 +117,14 @@ describe("signature du webhook", () => {
     expect(stripe.webhooks.constructEvent(payload, header, secret).id).toBe("evt_7");
   });
 
+  it("vérifie aussi la signature avec Web Crypto (comme dans Cloudflare)", async () => {
+    const crypto = Stripe.createSubtleCryptoProvider();
+    const header = await stripe.webhooks.generateTestHeaderStringAsync({ payload, secret, cryptoProvider: crypto });
+    const event = await stripe.webhooks.constructEventAsync(payload, header, secret, undefined, crypto);
+    expect(event.id).toBe("evt_7");
+    await expect(stripe.webhooks.constructEventAsync(payload.replace("evt_7", "evt_8"), header, secret, undefined, crypto)).rejects.toThrow();
+  });
+
   it("refuse un événement modifié ou mal signé", () => {
     const header = stripe.webhooks.generateTestHeaderString({ payload, secret });
     expect(() => stripe.webhooks.constructEvent(payload.replace("evt_7", "evt_8"), header, secret)).toThrow();

@@ -24,6 +24,7 @@ export const automaticTax = process.env.STRIPE_AUTOMATIC_TAX === "1";
 let client: Stripe | undefined;
 export function getStripe(): Stripe {
   if (!secretKey) throw new Error("Stripe non configuré : STRIPE_SECRET_KEY manquante");
-  client ??= new Stripe(secretKey, { appInfo: { name: "Révélo" } });
+  // fetch : le client HTTP de Node ne fonctionne pas dans Cloudflare Workers ; fetch marche partout.
+  client ??= new Stripe(secretKey, { appInfo: { name: "Révélo" }, httpClient: Stripe.createFetchHttpClient() });
   return client;
 }

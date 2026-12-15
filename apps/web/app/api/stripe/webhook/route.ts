@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import Stripe from "stripe";
 import { getStripe, prices, webhookSecret } from "@/lib/billing/config";
 import { handleStripeEvent, type StripeEventLike } from "@/lib/billing/webhook";
 import { getAdminSupabase } from "@/lib/supabase/admin";
@@ -13,7 +14,10 @@ export async function POST(request: NextRequest) {
   const body = await request.text();
   let event: StripeEventLike;
   try {
-    event = stripe.webhooks.constructEvent(body, signature, webhookSecret) as unknown as StripeEventLike;
+    // Vérification asynchrone avec Web Crypto : disponible dans Cloudflare Workers comme dans Node.
+    event = (await stripe.webhooks.constructEventAsync(
+      body, signature, webhookSecret, undefined, Stripe.createSubtleCryptoProvider(),
+    )) as unknown as StripeEventLike;
   } catch {
     return NextResponse.json({ error: "signature invalide" }, { status: 400 });
   }
