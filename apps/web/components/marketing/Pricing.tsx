@@ -25,8 +25,7 @@ function Cell({ value }: { value: string | boolean }) {
   return <>{value}</>;
 }
 
-/** paymentsOpen : le paiement Stripe est configuré sur le serveur. */
-export function Pricing({ paymentsOpen }: { paymentsOpen: boolean }) {
+export function Pricing() {
   const [billing, setBilling] = useState<Billing>("mois");
   const [mobilePlan, setMobilePlan] = useState<PlanId>("pro");
 
@@ -102,7 +101,7 @@ export function Pricing({ paymentsOpen }: { paymentsOpen: boolean }) {
                       {billing === "an" && p.monthlyEur > 0 && (
                         <span className="mt-1 block text-xs font-semibold">{monthsFreeWithYearly(p)} mois offerts</span>
                       )}
-                      <PlanAction plan={p} paymentsOpen={paymentsOpen} />
+                      <PlanAction plan={p} />
                     </td>
                   ))}
                 </tr>
@@ -112,8 +111,7 @@ export function Pricing({ paymentsOpen }: { paymentsOpen: boolean }) {
 
           <div className="flex flex-wrap items-end justify-between gap-4 border-t-2 border-noir px-5 py-5 md:px-8">
             <p className="m-0 max-w-[52ch] text-sm text-[#3d3b36]">
-              Sans engagement : vous arrêtez quand vous voulez et gardez vos vidéos.{" "}
-              {paymentsOpen ? "Paiement sécurisé par Stripe, facture avec TVA." : "Le paiement en ligne arrive bientôt."}
+              Sans engagement : vous arrêtez quand vous voulez et gardez vos vidéos. Paiement par Stripe, facture avec TVA.
             </p>
             <p className="m-0 text-sm font-semibold">
               Bon pour accord : <span aria-hidden className="ml-1 inline-block w-28 border-b-2 border-dotted border-noir align-bottom" />
@@ -125,13 +123,12 @@ export function Pricing({ paymentsOpen }: { paymentsOpen: boolean }) {
   );
 }
 
-function PlanAction({ plan, paymentsOpen }: { plan: Plan; paymentsOpen: boolean }) {
+/** Les offres payantes passent par le compte, qui ouvre le paiement s'il est disponible. */
+function PlanAction({ plan }: { plan: Plan }) {
   const look = `btn btn-sm mt-4 w-full ${plan.highlighted ? "btn-dark" : "border-noir text-noir"}`;
   if (plan.monthlyEur === 0) return <Link href="/studio" className={look}>Commencer</Link>;
   if (!PURCHASABLE.includes(plan.id as (typeof PURCHASABLE)[number])) {
     return <span className="mt-4 block text-sm font-bold text-[#55534d]">Bientôt disponible</span>;
   }
-  return paymentsOpen
-    ? <Link href="/compte" className={look}>Choisir {plan.name}</Link>
-    : <Link href="/studio" className={look}>Essayer</Link>;
+  return <Link href="/compte" className={look}>Choisir {plan.name}</Link>;
 }

@@ -8,7 +8,6 @@ import { Pricing } from "@/components/marketing/Pricing";
 import { ScrollFilm } from "@/components/marketing/ScrollFilm";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
-import { billingEnabled } from "@/lib/billing/config";
 import { FAQ } from "@/lib/faq";
 import { PLANS } from "@/lib/plans";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -40,7 +39,7 @@ export default function HomePage() {
         <Hero />
         <ScrollFilm />
         <Example />
-        <Pricing paymentsOpen={billingEnabled} />
+        <Pricing />
         <Panneau />
         <Faq />
         <FinalCta />
