@@ -18,6 +18,7 @@ const PAYMENT_MESSAGES: Record<string, string> = {
   ok: "Paiement reçu, merci ! Votre offre Pro s'active dans quelques secondes : rechargez la page si besoin.",
   annule: "Paiement annulé. Rien n'a été débité.",
   erreur: "Le paiement n'a pas pu démarrer. Réessayez dans un instant.",
+  indisponible: "Le paiement en ligne est momentanément indisponible. Rien n'a été débité : réessayez plus tard.",
 };
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ paiement?: string }> }) {
@@ -169,6 +170,9 @@ function Billing({ account }: { account: NonNullable<Awaited<ReturnType<typeof g
         <input type="hidden" name="periode" value="year" />
         <button type="submit" className="btn btn-sm w-full">Ou {formatEur(pro.yearlyEur)} HTVA / an (2 mois offerts)</button>
       </form>
+      <p className="m-0 mt-1 text-xs text-mute">
+        Paiement sécurisé par Stripe. En passant en Pro, vous acceptez les <Link href="/conditions" className="underline">conditions de vente</Link>.
+      </p>
     </div>
   );
 }

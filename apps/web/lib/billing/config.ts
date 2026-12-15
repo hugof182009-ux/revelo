@@ -1,5 +1,6 @@
 import "server-only";
 import Stripe from "stripe";
+import { isLegalComplete, LEGAL } from "@/lib/legal";
 import type { PriceIds } from "./plans";
 
 /** Configuration Stripe (secrète, côté serveur). Sans elle, le paiement en ligne reste fermé. */
@@ -11,7 +12,11 @@ export const prices: PriceIds = {
   equipe: { month: process.env.STRIPE_PRICE_EQUIPE_MONTH, year: process.env.STRIPE_PRICE_EQUIPE_YEAR },
 };
 
-export const billingEnabled = Boolean(secretKey && prices.pro.month && prices.pro.year);
+/** Clé de test : on peut tester le paiement. Clé réelle : seulement si l'éditeur est identifié (loi belge). */
+export const billingTestMode = Boolean(secretKey?.startsWith("sk_test_"));
+export const billingEnabled = Boolean(
+  secretKey && prices.pro.month && prices.pro.year && (billingTestMode || isLegalComplete(LEGAL)),
+);
 
 /** TVA calculée par Stripe Tax ; à activer une fois l'entreprise enregistrée dans Stripe. */
 export const automaticTax = process.env.STRIPE_AUTOMATIC_TAX === "1";

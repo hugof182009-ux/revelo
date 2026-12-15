@@ -3,13 +3,14 @@ import { Logo } from "@/components/ui/icons";
 
 const COLUMNS = [
   { title: "Produit", links: [["/studio", "Studio"], ["/#comment", "Comment ça marche"], ["/#exemple", "Exemple"], ["/#tarifs", "Tarifs"]] },
-  { title: "Aide", links: [["/#faq", "Questions fréquentes"]] },
+  { title: "Aide", links: [["/#faq", "Questions fréquentes"], ["/compte", "Mon compte"]] },
+  { title: "Légal", links: [["/mentions-legales", "Mentions légales"], ["/confidentialite", "Confidentialité"], ["/conditions", "Conditions de vente"]] },
 ] as const;
 
 export function SiteFooter() {
   return (
     <footer className="border-t border-line bg-[#0e0e0d] pb-28 pt-14 text-[15px] text-mute md:pb-10">
-      <div className="mx-auto grid max-w-[1240px] gap-10 px-5 sm:grid-cols-[1.6fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-[1240px] gap-10 px-5 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div>
           <Link href="/" className="inline-flex items-center gap-2.5 text-ink" aria-label="Révélo, accueil">
             <Logo size={30} /><b className="display text-2xl tracking-wide">RÉVÉLO</b>
