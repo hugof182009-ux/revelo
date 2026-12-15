@@ -13,5 +13,12 @@
     // Référence à soi-même, exigée par OpenNext ; le nom doit être celui du worker.
     { "binding": "WORKER_SELF_REFERENCE", "service": "revelo" }
   ],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Garde les variables et secrets ajoutés dans le tableau de bord Cloudflare à chaque déploiement.
+  "keep_vars": true,
+  // Valeurs publiques (identifiants des prix Stripe, mode test). Les clés secrètes restent dans le tableau de bord.
+  "vars": {
+    "STRIPE_PRICE_PRO_MONTH": "price_1UmiOK0QBTK16k1G0YIgOu7V",
+    "STRIPE_PRICE_PRO_YEAR": "price_1UmiOL0QBTK16k1GAgMiG8Ub"
+  }
 }
