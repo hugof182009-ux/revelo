@@ -44,7 +44,7 @@ export async function startCheckout(form: FormData): Promise<void> {
       tax_id_collection: { enabled: true },
       ...automaticTaxParam,
       allow_promotion_codes: true,
-      success_url: `${site}/compte?paiement=ok`,
+      success_url: `${site}/compte?paiement=ok&session={CHECKOUT_SESSION_ID}`,
       cancel_url: `${site}/compte?paiement=annule`,
     });
     url = session.url;

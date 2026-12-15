@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { IconCheck } from "@/components/ui/icons";
 import { getAccount } from "@/lib/account";
+import { syncCheckoutReturn } from "@/lib/billing/sync-server";
 import { billingEnabled } from "@/lib/billing/config";
 import { formatEur, getPlan } from "@/lib/plans";
 import { listProjects } from "@/lib/projects-server";
@@ -21,9 +22,11 @@ const PAYMENT_MESSAGES: Record<string, string> = {
   indisponible: "Le paiement en ligne est momentanément indisponible. Rien n'a été débité : réessayez plus tard.",
 };
 
-export default async function AccountPage({ searchParams }: { searchParams: Promise<{ paiement?: string }> }) {
-  const { paiement } = await searchParams;
-  const account = await getAccount();
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ paiement?: string; session?: string }> }) {
+  const { paiement, session } = await searchParams;
+  let account = await getAccount();
+  // Retour de Stripe : on active l'offre tout de suite, puis on relit le compte à jour.
+  if (account && paiement === "ok" && (await syncCheckoutReturn(account, session))) account = await getAccount();
   if (!account) redirect("/connexion?suite=/compte");
   const plan = getPlan(account.workspace.plan);
   const supabase = await getServerSupabase();
