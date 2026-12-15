@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { billingTestMode, getStripe, prices } from "@/lib/billing/config";
+import { automaticTaxParam, billingTestMode, getStripe, prices } from "@/lib/billing/config";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ export async function GET() {
       line_items: [{ price: prices.pro.month!, quantity: 1 }],
       billing_address_collection: "required",
       tax_id_collection: { enabled: true },
-      automatic_tax: { enabled: false },
+      ...automaticTaxParam,
       allow_promotion_codes: true,
       success_url: "https://revelo.hugof182009.workers.dev/compte?paiement=ok",
       cancel_url: "https://revelo.hugof182009.workers.dev/compte?paiement=annule",

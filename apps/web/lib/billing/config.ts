@@ -18,8 +18,13 @@ export const billingEnabled = Boolean(
   secretKey && prices.pro.month && prices.pro.year && (billingTestMode || isLegalComplete(LEGAL)),
 );
 
-/** TVA calculée par Stripe Tax ; à activer une fois l'entreprise enregistrée dans Stripe. */
-export const automaticTax = process.env.STRIPE_AUTOMATIC_TAX === "1";
+/**
+ * TVA. Par défaut on n'envoie rien : Stripe applique le réglage du compte
+ * (avec « Managed Payments », Stripe gère la TVA lui-même et refuse automatic_tax désactivé).
+ * STRIPE_AUTOMATIC_TAX=1 force Stripe Tax si le compte l'utilise sans Managed Payments.
+ */
+export const automaticTaxParam: { automatic_tax?: { enabled: true } } =
+  process.env.STRIPE_AUTOMATIC_TAX === "1" ? { automatic_tax: { enabled: true } } : {};
 
 let client: Stripe | undefined;
 export function getStripe(): Stripe {

@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getAccount } from "@/lib/account";
-import { automaticTax, billingEnabled, getStripe, prices } from "@/lib/billing/config";
+import { automaticTaxParam, billingEnabled, getStripe, prices } from "@/lib/billing/config";
 import { classifyStripeError, type PaymentFailure } from "@/lib/billing/errors";
 import { priceFor, type Interval } from "@/lib/billing/plans";
 import { siteUrlForLinks } from "@/lib/site-server";
@@ -42,7 +42,7 @@ export async function startCheckout(form: FormData): Promise<void> {
       metadata: { workspace_id: account.workspace.id },
       billing_address_collection: "required",
       tax_id_collection: { enabled: true },
-      automatic_tax: { enabled: automaticTax },
+      ...automaticTaxParam,
       allow_promotion_codes: true,
       success_url: `${site}/compte?paiement=ok`,
       cancel_url: `${site}/compte?paiement=annule`,
